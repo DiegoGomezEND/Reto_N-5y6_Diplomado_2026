@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sql_server_container_reto_5_6
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=TuPasswordFuerte123!
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${SA_PASSWORD}\" -Q \"SELECT 1\" -C || exit 1"
+        ]
+      interval: 10s
+      retries: 20
+      start_period: 30s
+
+  ingesta:
+    build: ./Recursos_de_Cargue
+    container_name: python_ingestion
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./Recursos_de_Cargue:/app
+      - ./01_data:/data
+    environment:
+      - DB_HOST=db
+      - DB_PORT=1433
+      - DB_USER=sa # User del contenedor SQL Server
+      - DB_PASS=TuPasswordFuerte123!
+    command: tail -f /dev/null  # Mantener el contenedor en ejecución para pruebas
+
+volumes:
+  sql_data:
